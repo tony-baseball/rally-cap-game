@@ -462,7 +462,7 @@ function beginRound(){
   game.state = "playing"; game.armed = false;
   game.endAt = performance.now() + settings.seconds*1000;
   $("#score").textContent = "0";
-  $("#game").style.setProperty("--gc", game.deck.color || "#1d4ed8");
+  $("#game").style.removeProperty("--gc");   // always use the blue play color, so it never looks like Correct (green) or Skip
   $("#game").classList.remove("is-correct","is-skip","is-over");
   $("#fb").hidden = true; $("#pauseOv").hidden = true;
   showScreen("game");
