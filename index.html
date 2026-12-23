@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0f1115">
+<title>Rally Cap</title>
+<style>
+:root{--bg:#0f1115;--panel:#1a1d24;--line:#2a2f3a;--text:#f3f4f6;--muted:#9ca3af;--accent:#facc15;--good:#16a34a;--skip:#ea580c;--play:#1d4ed8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+input,textarea{font:inherit}
+.screen{display:none;min-height:100%;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));max-width:900px;margin:0 auto}
+.screen.active{display:block}
+.play{position:fixed;inset:0;max-width:none;flex-direction:column;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;padding:0}
+.play.active{display:flex}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.logo{font-size:34px;font-weight:900;letter-spacing:-1px}
+.logo span{color:var(--accent)}
+.title{font-size:22px;font-weight:800;flex:1}
+.icon-btn{min-width:44px;height:44px;padding:0 12px;border-radius:12px;background:var(--panel);font-size:18px;font-weight:700}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.big-btn{padding:18px 14px;border-radius:16px;font-weight:800;font-size:19px;text-align:left}
+.big-btn small{display:block;font-weight:500;font-size:13px;opacity:.85;margin-top:4px}
+.surprise{background:var(--accent);color:#111}
+.mixed{background:#7c3aed}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:22px 2px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.deck{position:relative;background:var(--c,#334155);border-radius:16px;padding:14px;min-height:100px;text-align:left;display:flex;flex-direction:column;gap:3px}
+.deck .ic{font-size:28px;line-height:1.1}
+.deck .nm{font-weight:800;font-size:17px;line-height:1.15}
+.deck .ct{font-size:12px;opacity:.8}
+.deck .edit{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.3);border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700}
+.deck.new{background:transparent;border:2px dashed var(--line);align-items:center;justify-content:center;color:var(--muted);font-weight:700;font-size:16px}
+.note{color:var(--muted);font-size:13px;line-height:1.45}
+.card{background:var(--panel);border-radius:16px;padding:16px;margin-bottom:12px}
+label.field{display:block;font-size:13px;color:var(--muted);margin:0 0 6px}
+input[type=text],textarea{width:100%;background:#0b0d11;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px}
+textarea{min-height:260px;resize:vertical;line-height:1.4}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:14px 18px;border-radius:14px;font-weight:800;font-size:16px;background:var(--panel)}
+.btn.primary{background:var(--accent);color:#111}
+.btn.danger{background:#7f1d1d}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn-row .btn{flex:1;min-width:120px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row span{font-weight:600}
+.row small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;margin-top:2px}
+.sw{appearance:none;-webkit-appearance:none;width:52px;height:30px;border-radius:30px;background:#374151;position:relative;flex:none;transition:background .15s;margin:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw:checked{background:var(--good)}
+.sw:checked::after{transform:translateX(22px)}
+.seg{display:flex;background:#0b0d11;border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;padding:10px 0;border-radius:9px;font-weight:700;color:var(--muted)}
+.seg button.on{background:var(--accent);color:#111}
+#tiltRead{font-size:18px;font-weight:800;margin:6px 0 2px}
+.err{color:#fca5a5;font-size:14px;margin-top:8px;min-height:1em}
+
+/* Ready */
+#ready{background:#111827;text-align:center}
+#ready .back{position:absolute;top:calc(10px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left))}
+#readyTopic{font-size:clamp(34px,11vmin,90px);font-weight:900;line-height:1;padding:0 6vw}
+#readyKicker{color:var(--accent);font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:clamp(12px,3vmin,16px);margin-bottom:10px}
+#readyMsg{font-size:clamp(15px,3.6vmin,22px);margin:18px auto 0;max-width:34em;padding:0 6vw;line-height:1.35;color:#d1d5db}
+#readyStatus{margin-top:12px;font-size:clamp(12px,2.8vmin,15px);color:var(--muted);padding:0 6vw}
+#countNum{font-size:clamp(90px,40vmin,260px);font-weight:900;line-height:1}
+.pop{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(1.6);opacity:0}60%{transform:scale(.95);opacity:1}100%{transform:scale(1)}}
+
+/* Game */
+#game{background:var(--gc,var(--play));transition:background .12s}
+#game.is-correct{background:var(--good)}
+#game.is-skip{background:var(--skip)}
+#game.is-over{background:#111}
+.hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));font-weight:800;z-index:3;pointer-events:none}
+.hud .no-tap{pointer-events:auto}
+.pause-btn{width:44px;height:44px;border-radius:12px;background:rgba(0,0,0,.25);font-size:18px}
+#timer{font-size:clamp(22px,6.5vmin,46px);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+#timer.low{color:#fde047}
+.hud > div:first-child > div{font-size:clamp(16px,4vmin,24px);opacity:.9}
+#wordBox{position:absolute;top:16%;bottom:16%;left:5%;right:5%;display:flex;align-items:center;justify-content:center}
+#word{width:100%;text-align:center;font-weight:900;line-height:1.04;overflow-wrap:normal;word-break:normal;hyphens:none;text-shadow:0 4px 0 rgba(0,0,0,.18)}
+.divider{position:absolute;left:8%;right:8%;top:50%;border-top:2px dashed rgba(255,255,255,.12);pointer-events:none}
+.zone-hint{position:absolute;left:0;right:0;text-align:center;font-size:clamp(11px,2.7vmin,15px);font-weight:700;opacity:.6;pointer-events:none;padding:0 70px}
+.zone-hint.top{top:calc(8px + env(safe-area-inset-top))}
+.zone-hint.bot{bottom:calc(8px + env(safe-area-inset-bottom))}
+#fb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:4;pointer-events:none}
+#fbText{font-size:clamp(56px,20vmin,170px);font-weight:900;text-transform:uppercase;letter-spacing:-1px}
+#pauseOv{position:absolute;inset:0;background:rgba(0,0,0,.82);z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+#pauseOv .btn{width:min(320px,70vw)}
+[hidden]{display:none !important}
+
+/* Recap */
+.score-big{text-align:center;margin:8px 0 18px}
+.score-big .n{font-size:84px;font-weight:900;line-height:1;color:var(--accent)}
+.score-big .l{font-size:16px;color:var(--muted);margin-top:4px}
+.score-big .t{font-size:20px;font-weight:800;margin-top:10px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cols h3{margin:0 0 8px;font-size:15px}
+.cols ol{margin:0;padding-left:22px;line-height:1.6;font-size:16px}
+.cols .good h3{color:#4ade80}
+.cols .bad h3{color:#fb923c}
+.cols .empty{color:var(--muted);font-size:14px}
+@media (max-width:420px){.cols{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- HOME -->
+<section id="home" class="screen active">
+  <header class="top">
+    <div class="logo">Rally <span>Cap</span></div>
+    <button class="icon-btn" id="openSettings" aria-label="Settings">⚙︎ Settings</button>
+  </header>
+  <div class="hero">
+    <button class="big-btn surprise" id="surpriseBtn">🎯 Surprise Me<small>Picks a topic for you</small></button>
+    <button class="big-btn mixed" id="mixedBtn">🎲 Mixed Bag<small>Cards from every topic</small></button>
+  </div>
+  <p class="note" id="roundNote"></p>
+  <h2>Topics</h2>
+  <div class="grid" id="builtinGrid"></div>
+  <h2>Your decks</h2>
+  <div class="grid" id="customGrid"></div>
+  <p class="note" id="storageNote" hidden>Saving isn't working in this browser right now, so custom decks will be lost when you close the page. Use the backup in Settings to keep them.</p>
+</section>
+
+<!-- EDITOR -->
+<section id="editor" class="screen">
+  <header class="top">
+    <button class="icon-btn" data-home>‹ Back</button>
+    <div class="title" id="editorTitle">New deck</div>
+  </header>
+  <div class="card">
+    <label class="field" for="deckName">Deck name</label>
+    <input type="text" id="deckName" maxlength="40" placeholder="e.g. Family Inside Jokes">
+    <div style="height:14px"></div>
+    <label class="field" for="deckWords">Cards — one per line (commas work too)</label>
+    <textarea id="deckWords" placeholder="Grandma's meatloaf&#10;The lake house&#10;Uncle Ray's boat&#10;..."></textarea>
+    <p class="note" id="wordCount">0 cards</p>
+    <div class="err" id="editorErr"></div>
+    <div class="btn-row">
+      <button class="btn primary" id="saveDeck">Save deck</button>
+      <button class="btn danger" id="deleteDeck" hidden>Delete</button>
+    </div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="settings" class="screen">
+  <header class="top">
+    <button class="icon-btn" data-home>‹ Back</button>
+    <div class="title">Settings</div>
+  </header>
+  <div class="card">
+    <label class="field">Round length</label>
+    <div class="seg" id="secSeg"></div>
+  </div>
+  <div class="card">
+    <label class="row"><span>Tilt controls<small>Tilt screen down = Correct, tilt up = Skip</small></span><input type="checkbox" class="sw" data-set="tilt"></label>
+    <label class="row"><span>Reverse tilt direction<small>Turn on if tilt marks the wrong one</small></span><input type="checkbox" class="sw" data-set="reverse"></label>
+    <label class="row"><span>Tap zones while tilt works<small>Top half = Correct, bottom half = Skip. Always on if tilt isn't working.</small></span><input type="checkbox" class="sw" data-set="tapWithTilt"></label>
+    <label class="row"><span>Sound</span><input type="checkbox" class="sw" data-set="sound"></label>
+    <label class="row"><span>Vibration</span><input type="checkbox" class="sw" data-set="vibrate"></label>
+  </div>
+  <div class="card">
+    <label class="field">Tilt test</label>
+    <div id="tiltRead">Waiting for sensor…</div>
+    <p class="note" id="tiltHelp">Hold the phone upright, then tilt the screen toward the floor and toward the ceiling.</p>
+  </div>
+  <div class="card">
+    <label class="field">Custom deck backup</label>
+    <p class="note">Custom decks are saved in this browser. If you move or re-download the file they may not carry over, so copy a backup here and paste it back to restore.</p>
+    <textarea id="backupText" style="min-height:110px" placeholder="Tap Export, then Copy. To restore, paste a backup and tap Import."></textarea>
+    <div class="btn-row">
+      <button class="btn" id="exportBtn">Export</button>
+      <button class="btn" id="copyBtn">Copy</button>
+      <button class="btn" id="importBtn">Import</button>
+    </div>
+    <div class="err" id="backupMsg"></div>
+  </div>
+</section>
+
+<!-- READY / COUNTDOWN -->
+<section id="ready" class="screen play">
+  <button class="icon-btn back no-tap" id="readyBack">‹ Back</button>
+  <div id="readyInfo">
+    <div id="readyKicker">Topic</div>
+    <div id="readyTopic">Animals</div>
+    <div id="readyMsg">Hold the phone on your forehead, screen facing out.</div>
+    <div id="readyStatus"></div>
+  </div>
+  <div id="countNum" hidden>3</div>
+</section>
+
+<!-- GAME -->
+<section id="game" class="screen play">
+  <div class="hud">
+    <div style="display:flex;align-items:center;gap:12px"><button class="pause-btn no-tap" id="pauseBtn" aria-label="Pause">❚❚</button><div>✓ <span id="score">0</span></div></div>
+    <div id="timer">1:00</div>
+  </div>
+  <div class="zone-hint top" id="hintTop">Correct</div>
+  <div class="divider"></div>
+  <div id="wordBox"><div id="word"></div></div>
+  <div class="zone-hint bot" id="hintBot">Skip</div>
+  <div id="fb" hidden><div id="fbText">Correct!</div></div>
+  <div id="pauseOv" class="no-tap" hidden>
+    <div style="font-size:28px;font-weight:900;margin-bottom:8px">Paused</div>
+    <button class="btn primary" id="resumeBtn">Resume</button>
+    <button class="btn" id="endBtn">End round</button>
+    <button class="btn danger" id="quitBtn">Quit to menu</button>
+  </div>
+</section>
+
+<!-- RECAP -->
+<section id="recap" class="screen">
+  <div class="score-big">
+    <div class="n" id="recapN">0</div>
+    <div class="l" id="recapL">correct</div>
+    <div class="t" id="recapTopic"></div>
+  </div>
+  <div class="cols">
+    <div class="card good"><h3 id="goodH">Got it</h3><div id="goodList"></div></div>
+    <div class="card bad"><h3 id="badH">Skipped</h3><div id="badList"></div></div>
+  </div>
+  <div class="btn-row">
+    <button class="btn primary" id="againBtn">Play again</button>
+    <button class="btn" id="nextTopicBtn">Next topic</button>
+    <button class="btn" data-home>Menu</button>
+  </div>
+</section>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- Built-in topics ---------- */
+const BUILTIN = [
+ {id:"animals",name:"Animals",icon:"🦒",color:"#15803d",w:"Elephant|Penguin|Kangaroo|Giraffe|Octopus|Flamingo|Sloth|Porcupine|Chameleon|Platypus|Gorilla|Shark|Peacock|Hedgehog|Llama|Koala|Raccoon|Squirrel|Owl|Bat|Crab|Jellyfish|Zebra|Hippo|Rhinoceros|Camel|Skunk|Beaver|Moose|Polar Bear|Panda|Lobster|Seahorse|Turtle|Snail|Woodpecker|Hummingbird|Chicken|Goat|Pig|Cow|Horse|Bulldog|Poodle|Frog|Crocodile|Snake|Tarantula|Butterfly|Bumblebee|Ant|Dolphin|Whale|Walrus|Ostrich|Parrot|Bald Eagle|Armadillo|Hyena|Cheetah"},
+ {id:"movies",name:"Movies",icon:"🎬",color:"#b91c1c",w:"Jaws|Titanic|The Lion King|Star Wars|Jurassic Park|Home Alone|Toy Story|Frozen|The Wizard of Oz|Back to the Future|Finding Nemo|Shrek|Rocky|Ghostbusters|The Godfather|Forrest Gump|E.T.|Top Gun|Grease|The Matrix|Harry Potter|Elf|Die Hard|Space Jam|Mean Girls|The Sandlot|Field of Dreams|Major League|A League of Their Own|Ferris Bueller's Day Off|The Blues Brothers|Up|Cars|Despicable Me|Aladdin|Moana|Coco|Inside Out|Avatar|Gladiator|Jumanji|The Karate Kid|Mrs. Doubtfire|Rudy|Barbie|Twister|Clueless|Spider-Man|Batman|Iron Man|Speed|Bambi|Cinderella|Hook|Happy Gilmore|Anchorman|The Incredibles|Ratatouille|Wall-E|Pirates of the Caribbean"},
+ {id:"tv",name:"TV Shows",icon:"📺",color:"#0e7490",w:"Friends|The Office|Seinfeld|The Simpsons|SpongeBob SquarePants|Breaking Bad|Game of Thrones|Stranger Things|Sesame Street|Jeopardy!|Wheel of Fortune|Family Feud|Survivor|The Bachelor|Saturday Night Live|Grey's Anatomy|The Sopranos|Full House|Scooby-Doo|Bluey|Paw Patrol|Ted Lasso|The Bear|Parks and Recreation|Modern Family|Shark Tank|Law and Order|Cheers|The Fresh Prince of Bel-Air|Mister Rogers' Neighborhood|Squid Game|Wednesday|The Mandalorian|Yellowstone|American Idol|Dancing with the Stars|The Price Is Right|Family Guy|South Park|Pokémon|Gilligan's Island|Happy Days|I Love Lucy|Downton Abbey|Succession|Bob's Burgers|Rugrats|Seinfeld|Curb Your Enthusiasm|The Golden Girls|Arrested Development|How I Met Your Mother|Big Bang Theory|MASH|The Twilight Zone"},
+ {id:"food",name:"Food & Drink",icon:"🍕",color:"#c2410c",w:"Pizza|Tacos|Sushi|Hot Dog|Pancakes|Spaghetti|Cheeseburger|Popcorn|Ice Cream|Chocolate Cake|Burrito|Lasagna|Waffles|Bacon|Guacamole|Nachos|Soft Pretzel|Donut|Cupcake|Milkshake|Lemonade|Coffee|Hot Chocolate|Watermelon|Pineapple|Banana|Avocado|Corn on the Cob|French Fries|Chicken Wings|Mac and Cheese|Grilled Cheese|Peanut Butter|Pickle|Cereal|Omelet|Steak|Meatballs|Ramen|Dumplings|Fried Rice|Cotton Candy|S'mores|Apple Pie|Cheesecake|Smoothie|Bagel|Croissant|Salsa|Barbecue Ribs|Caesar Salad|Jelly Beans|Tamales|Elote|Gyro|Pierogi|Fondue|Chili|Churros|Shrimp Cocktail"},
+ {id:"jobs",name:"Jobs",icon:"👷",color:"#a16207",w:"Firefighter|Astronaut|Dentist|Chef|Pilot|Teacher|Plumber|Lifeguard|Magician|Mail Carrier|Police Officer|Nurse|Veterinarian|Farmer|Barber|Librarian|Umpire|Referee|Zookeeper|Photographer|Waiter|Bartender|Mechanic|Electrician|Construction Worker|Scientist|Detective|Judge|Lawyer|DJ|Clown|Personal Trainer|Tour Guide|Flight Attendant|Bus Driver|Garbage Collector|Painter|Fashion Designer|News Anchor|Weather Forecaster|Cashier|Baker|Butcher|Florist|Tattoo Artist|Archaeologist|Park Ranger|Coach|Ballet Dancer|Opera Singer|Comedian|Crossing Guard|Hairstylist|Babysitter|Mall Santa|Auctioneer|Stunt Double|Lumberjack|Beekeeper|Sommelier"},
+ {id:"sports",name:"Sports & Games",icon:"🏀",color:"#4d7c0f",w:"Basketball|Soccer|Football|Hockey|Tennis|Golf|Bowling|Swimming|Surfing|Skateboarding|Snowboarding|Skiing|Figure Skating|Boxing|Wrestling|Karate|Volleyball|Ping Pong|Badminton|Archery|Fencing|Gymnastics|Marathon|Pole Vault|Cornhole|Darts|Pool|Chess|Checkers|Monopoly|Poker|Bingo|Rock Paper Scissors|Hide and Seek|Tag|Jump Rope|Hula Hoop|Frisbee|Kickball|Dodgeball|Rowing|Cycling|Horse Racing|Rock Climbing|Water Polo|Curling|Lacrosse|Rugby|Cricket|Pickleball|Bobsled|Mini Golf|Arm Wrestling|Tug of War|Limbo|Twister|Jenga|Scrabble|Sumo Wrestling|Hacky Sack"},
+ {id:"baseball",name:"Baseball",icon:"⚾",color:"#1f2937",w:"Home Run|Strikeout|Grand Slam|Bunt|Stolen Base|Double Play|Triple Play|Curveball|Knuckleball|Slider|Changeup|Fastball|Bullpen|Dugout|Seventh-Inning Stretch|Rally Cap|Walk-Off|Bat Flip|Pitch Clock|Catcher's Mask|Batting Gloves|Pine Tar|Sunflower Seeds|Bubble Gum|Cracker Jack|Foul Ball|Pop Fly|Line Drive|Infield Fly Rule|Balk|Hit by Pitch|Intentional Walk|Pinch Hitter|Closer|No-Hitter|Perfect Game|Batting Cage|On-Deck Circle|World Series|All-Star Game|Spring Training|Rookie|Mound Visit|Sacrifice Fly|Squeeze Play|Pickoff|Rain Delay|Tarp|The Wave|Mascot|Scoreboard|Bleachers|Batting Helmet|Rosin Bag|Exit Velocity|Launch Angle|Spin Rate|Bat Boy|Chin Music|Can of Corn|Ejection|Tommy John|Rundown|Golden Sombrero"},
+ {id:"act",name:"Act It Out",icon:"🎭",color:"#9333ea",w:"Brushing Teeth|Riding a Bike|Juggling|Fishing|Walking a Dog|Changing a Diaper|Doing Yoga|Rowing a Boat|Climbing a Ladder|Shoveling Snow|Ice Skating|Taking a Selfie|Baking a Cake|Milking a Cow|Playing Guitar|Playing Drums|Conducting an Orchestra|Hailing a Taxi|Sneezing|Yawning|Moonwalk|The Floss|The Robot|Karate Chop|Skydiving|Lifting Weights|Mowing the Lawn|Washing Dishes|Ironing a Shirt|Texting|Golf Swing|Pitching a Baseball|Shooting a Free Throw|Bowling a Strike|Opening a Stuck Jar|Stepping on a Lego|Walking in Heels|Getting Stung by a Bee|Wrapping a Present|Blowing Bubbles|Riding a Horse|Zombie|T-Rex|Mime in a Box|Chicken Dance|Being a Statue|Slipping on Ice|Brain Freeze|Hiccups|Cannonball Dive|Parallel Parking|Assembling IKEA Furniture|Walking a Tightrope|Losing Your Keys|Stubbing Your Toe|Eating Spaghetti|Blowing Out Candles|Doing the Macarena"},
+ {id:"characters",name:"Characters",icon:"🦸",color:"#be185d",w:"Santa Claus|Batman|Superman|Spider-Man|Wonder Woman|Harry Potter|Darth Vader|Yoda|Mario|Pikachu|SpongeBob|Homer Simpson|Shrek|Elsa|Buzz Lightyear|Woody|Mickey Mouse|Scooby-Doo|Sherlock Holmes|Dracula|Frankenstein|Cinderella|Snow White|Peter Pan|Captain Hook|Tinker Bell|Winnie the Pooh|Cookie Monster|Elmo|Big Bird|Kermit the Frog|Miss Piggy|Garfield|Charlie Brown|Snoopy|Bugs Bunny|Tarzan|Robin Hood|Gandalf|Frodo|James Bond|Indiana Jones|Willy Wonka|The Grinch|Frosty the Snowman|Easter Bunny|Tooth Fairy|Cupid|Godzilla|King Kong|Sonic the Hedgehog|Pac-Man|Wolverine|The Hulk|Thor|Captain America|Black Panther|The Joker|Bilbo Baggins|Paddington Bear"},
+ {id:"house",name:"Around the House",icon:"🏠",color:"#0f766e",w:"Toaster|Microwave|Refrigerator|Couch|Remote Control|Vacuum|Toilet Plunger|Shower Curtain|Toothbrush|Bathtub|Lamp|Ceiling Fan|Doorbell|Mailbox|Washing Machine|Dishwasher|Coffee Maker|Blender|Frying Pan|Spatula|Cutting Board|Trash Can|Pillow|Blanket|Alarm Clock|Mirror|Hair Dryer|Ironing Board|Broom|Mop|Light Bulb|Smoke Detector|Thermostat|Garage Door|Lawn Mower|Garden Hose|Welcome Mat|Junk Drawer|Fridge Magnet|Rubber Duck|Bunk Bed|Rocking Chair|Fireplace|Bookshelf|Laundry Basket|Air Fryer|Crock-Pot|Smart Speaker|Wi-Fi Router|Extension Cord|Duct Tape|Flashlight|Toilet Paper|Paper Towels|Junk Mail|Spice Rack|Tupperware|Fly Swatter|Recliner|Baby Monitor"},
+ {id:"places",name:"Places & Landmarks",icon:"🗽",color:"#1e40af",w:"Eiffel Tower|Statue of Liberty|Grand Canyon|Great Wall of China|Pyramids|Mount Everest|Niagara Falls|Golden Gate Bridge|Times Square|Hollywood Sign|Las Vegas|Disney World|Yellowstone|Mount Rushmore|Big Ben|Colosseum|Leaning Tower of Pisa|Stonehenge|Sydney Opera House|Taj Mahal|Machu Picchu|Antarctica|Sahara Desert|Amazon Rainforest|North Pole|Hawaii|Alaska|Paris|Tokyo|London|Rome|New York City|Venice|Mexico City|Cancún|Bermuda Triangle|Area 51|White House|Space Needle|Gateway Arch|Alcatraz|Graceland|Nashville|New Orleans|Miami Beach|Hoover Dam|Route 66|Central Park|Fenway Park|Mars|The Moon|Atlantis|Iceland|Ireland|Egypt|Australia|Canada|Brazil|Mount Fuji|Dead Sea"},
+ {id:"nineties",name:"90s & 2000s",icon:"📼",color:"#db2777",w:"Tamagotchi|Furby|Beanie Babies|Pogs|Game Boy|Discman|iPod|Flip Phone|BlackBerry|MySpace|AIM Away Message|Dial-Up Internet|Blockbuster|VHS Tape|DVD Player|Napster|Pokémon Cards|Slap Bracelet|Lisa Frank|Tickle Me Elmo|Macarena|Spice Girls|Backstreet Boys|NSYNC|Y2K|Razor Scooter|Heelys|Silly Bandz|Livestrong Bracelet|Frosted Tips|Scrunchie|Butterfly Clips|Lunchables|Gushers|Dunkaroos|Surge Soda|Crystal Pepsi|Bop It|Nintendo 64|PlayStation|Wii|Guitar Hero|Dance Dance Revolution|Tony Hawk's Pro Skater|TRL|Nickelodeon Slime|Oregon Trail|Minesweeper|Clippy|Windows 95|Floppy Disk|Pager|Walkman|Trapper Keeper|Gel Pens|Chia Pet|Bucket Hat|Zip-Off Pants|Lava Lamp|Magic Eye Poster"},
+ {id:"party",name:"Party Time",icon:"🎉",color:"#e11d48",w:"Balloons|Confetti|Piñata|Karaoke|Birthday Cake|Party Hat|Disco Ball|Conga Line|Limbo|Charades|Musical Chairs|Pin the Tail on the Donkey|Ugly Sweater|Photo Booth|Punch Bowl|Chips and Dip|Pizza Delivery|Streamers|Party Favors|Noisemaker|Sparklers|Fireworks|Bounce House|Face Paint|Costume|Masquerade Mask|Dance Floor|Slow Dance|Toast|Surprise Party|Candles|Make a Wish|Goodie Bag|Name Tag|Icebreaker|Playlist|Glow Sticks|Red Solo Cup|Beer Pong|Hot Tub|Bonfire|Marshmallows|Potluck|Charcuterie Board|Deviled Eggs|Group Photo|Last Call|Party Crasher|Dad Jokes|Secret Handshake|Truth or Dare|Cha-Cha Slide|Open Bar|Designated Driver|Coat Pile|Selfie Stick|Kitchen Dance Party"},
+ {id:"holiday",name:"Holiday Season",icon:"🎄",color:"#166534",w:"Reindeer|Rudolph|Elf on the Shelf|Christmas Tree|Ornament|Tinsel|Candy Cane|Gingerbread House|Eggnog|Hot Cocoa|Snowman|Snowball Fight|Sledding|Mistletoe|Stocking|Chimney|Sleigh|North Pole|Wrapping Paper|Ugly Sweater|Fruitcake|Christmas Lights|Wreath|Menorah|Dreidel|Latkes|Kwanzaa|New Year's Eve|Ball Drop|New Year's Resolution|Champagne Toast|Snow Day|Shoveling the Driveway|Ice Skating|Mittens|Earmuffs|Yule Log|Nutcracker|Caroling|Jingle Bells|The Grinch|Frosty the Snowman|Home Alone|A Christmas Story|Leg Lamp|Gift Card|Regifting|Secret Santa|White Elephant|Cookies for Santa|Black Friday|Polar Express|Snow Globe|Icicle|Snowflake|Santa's Workshop|Naughty List|Tamales at Christmas|Advent Calendar|Holiday Office Party"},
+ {id:"chicago",name:"Chicago",icon:"🌆",color:"#0369a1",w:"Deep Dish Pizza|Chicago-Style Hot Dog|Italian Beef|The Bean|Willis Tower|Navy Pier|The L|Lake Michigan|Wrigley Field|Rate Field|Comiskey Park|Lake Shore Drive|Millennium Park|Magnificent Mile|Chicago River|Green River|Garrett Popcorn|Portillo's|Malört|Polar Vortex|Lollapalooza|Taste of Chicago|Second City|Lincoln Park Zoo|Shedd Aquarium|Field Museum|Art Institute|Buckingham Fountain|Dibs Parking Chair|Union Station|O'Hare|Midway Airport|Pilsen|Wicker Park|Wrigleyville|The Loop|Riverwalk|Architecture Boat Tour|Jibarito|Maxwell Street Polish|Giardiniera|Superdawg|Bears|Bulls|Blackhawks|Cubs|White Sox|Benny the Bull|Southpaw|Da Bears|Tavern-Style Pizza|Lake Effect Snow|Construction Season|Navy Pier Ferris Wheel|Crosstown Classic|Hot Dog with No Ketchup|The Hawk Wind|Rainbow Cone|Mag Mile Lights Festival"},
+ {id:"science",name:"Science & Nature",icon:"🔭",color:"#4338ca",w:"Volcano|Tornado|Hurricane|Earthquake|Rainbow|Lightning|Thunder|Black Hole|Solar Eclipse|Northern Lights|Shooting Star|Comet|Gravity|Magnet|Dinosaur|Fossil|DNA|Microscope|Telescope|Rocket|Saturn|Jupiter|The Sun|Glacier|Iceberg|Waterfall|Cave|Coral Reef|Desert|Rainforest|Photosynthesis|Electricity|Atom|Robot|Laser|Periodic Table|Test Tube|Lab Coat|Thermometer|Compass|Tide|Avalanche|Geyser|Quicksand|Tsunami|Fog|Hail|Evolution|Germs|Skeleton|Brain|Recycling|Solar Panel|Windmill|Battery|Moon Landing|Big Bang|Milky Way|Static Electricity|Echo"},
+ {id:"brands",name:"Brands",icon:"🛍️",color:"#9a3412",w:"McDonald's|Starbucks|Nike|Apple|Google|Amazon|Netflix|Coca-Cola|Pepsi|Disney|LEGO|Target|Walmart|Costco|IKEA|Tesla|Uber|Spotify|YouTube|TikTok|Instagram|Snapchat|Taco Bell|Chick-fil-A|Wendy's|Burger King|Subway|Dunkin'|Krispy Kreme|Oreo|Doritos|Cheetos|Skittles|M&M's|Kit Kat|Red Bull|Gatorade|Jeep|Harley-Davidson|Rolex|Adidas|Crocs|Hot Wheels|Nintendo|Samsung|FedEx|UPS|Home Depot|Trader Joe's|Waffle House|Hello Kitty|Play-Doh|Post-it Notes|Band-Aid|Kleenex|Tabasco|Velcro|Jell-O|Spam|Etch A Sketch"},
+ {id:"music",name:"Music",icon:"🎸",color:"#6d28d9",w:"Guitar|Piano|Drums|Violin|Trumpet|Saxophone|Tuba|Harmonica|Ukulele|Banjo|Accordion|Bagpipes|Triangle|Tambourine|Kazoo|Air Guitar|Karaoke|Rock and Roll|Country Music|Hip-Hop|Jazz|Blues|Opera|Polka|Disco|Reggae|Heavy Metal|Boy Band|Mosh Pit|Crowd Surfing|Encore|Microphone|Headphones|Record Player|Cassette Tape|Boombox|Jukebox|Music Video|Concert|Marching Band|Choir|Conductor|Remix|Lullaby|National Anthem|Happy Birthday Song|Elvis|The Beatles|Taylor Swift|Beyoncé|Michael Jackson|Madonna|Bruce Springsteen|Dolly Parton|Elton John|Queen|Mariachi Band|Barbershop Quartet|One-Hit Wonder|Walk-Up Song"},
+ {id:"kids",name:"Easy (Kids)",icon:"🧸",color:"#0891b2",w:"Dog|Cat|Ball|Car|Truck|Train|Airplane|Boat|Apple|Banana|Pizza|Ice Cream|Cookie|Sun|Moon|Star|Rain|Snowman|Tree|Flower|Fish|Bird|Duck|Frog|Monkey|Lion|Tiger|Bear|Elephant|Dinosaur|Dragon|Robot|Pirate|Princess|Superhero|Rocket|Rainbow|Balloon|Birthday Cake|Teddy Bear|Bubbles|Slide|Swing|Sandbox|Bath|Toothbrush|Shoes|Hat|Book|Crayon|Puppy|Kitten|Bunny|Cow|Pig|Horse|Chicken|Butterfly|Bee|Wizard"}
+];
+BUILTIN.forEach(d=>{ d.words=[...new Set(d.w.split("|").map(s=>s.trim()).filter(Boolean))]; delete d.w; });
+const MIXED = {id:"mixed",name:"Mixed Bag",icon:"🎲",color:"#7c3aed",words:[...new Set(BUILTIN.filter(d=>d.id!=="kids").flatMap(d=>d.words))]};
+
+/* ---------- Storage ---------- */
+let storageOK = true;
+const store = {
+  get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ storageOK=false; return d; } },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){ storageOK=false; } }
+};
+const DEFAULTS = {seconds:60,tilt:true,reverse:false,tapWithTilt:true,sound:true,vibrate:true};
+let settings = Object.assign({}, DEFAULTS, store.get("tilt.settings",{}));
+let customDecks = store.get("tilt.custom",[]);
+if(!Array.isArray(customDecks)) customDecks=[];
+try{ localStorage.setItem("tilt.test","1"); localStorage.removeItem("tilt.test"); }catch(e){ storageOK=false; }
+function saveSettings(){ store.set("tilt.settings",settings); }
+function saveCustom(){ store.set("tilt.custom",customDecks); }
+
+/* ---------- Helpers ---------- */
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function fmt(s){ return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+function parseWords(t){ return [...new Set(String(t).split(/[\n,]+/).map(s=>s.trim()).filter(Boolean))]; }
+function getDeck(id){ if(id==="mixed") return MIXED; return BUILTIN.find(d=>d.id===id) || customDecks.find(d=>d.id===id); }
+
+/* ---------- Screens & back button ---------- */
+let current = "home";
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active", s.id===id));
+  current = id;
+  if(id==="home") renderHome();
+  window.scrollTo(0,0);
+}
+function navTo(id){ if(!(history.state && history.state.s)) history.pushState({s:1},""); showScreen(id); }
+function goHome(){ if(history.state && history.state.s) history.back(); else showScreen("home"); }
+window.addEventListener("popstate", ()=>{
+  if(game && ["playing","flash","countdown"].includes(game.state)){ history.pushState({s:1},""); pauseGame(); return; }
+  if(game) cleanupGame();
+  showScreen("home");
+});
+document.addEventListener("click", e=>{ if(e.target.closest("[data-home]")) goHome(); });
+
+/* ---------- Sound / vibration ---------- */
+let actx = null;
+function unlockAudio(){ try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==="suspended") actx.resume(); }catch(e){} }
+function beep(freq,dur,type,vol,when){
+  if(!settings.sound) return;
+  try{
+    unlockAudio(); if(!actx) return;
+    const t = actx.currentTime + (when||0);
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type||"sine"; o.frequency.setValueAtTime(freq,t);
+    g.gain.setValueAtTime(vol||0.2,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+dur+0.03);
+  }catch(e){}
+}
+function buzz(p){ try{ if(settings.vibrate && navigator.vibrate) navigator.vibrate(p); }catch(e){} }
+const sfx = {
+  correct(){ beep(660,0.12,"sine",0.25); beep(990,0.18,"sine",0.25,0.1); buzz(60); },
+  skip(){ beep(330,0.14,"triangle",0.25); beep(220,0.2,"triangle",0.25,0.12); buzz([40,50,40]); },
+  tick(){ beep(880,0.06,"square",0.07); },
+  count(){ beep(660,0.12,"sine",0.25); buzz(30); },
+  go(){ beep(1046,0.3,"sine",0.3); buzz(80); },
+  over(){ beep(220,0.8,"sawtooth",0.15); buzz(400); }
+};
+
+/* ---------- Fullscreen / wake lock ---------- */
+async function goFull(){
+  try{ const el=document.documentElement; if(!document.fullscreenElement && el.requestFullscreen) await el.requestFullscreen({navigationUI:"hide"}); }catch(e){}
+  try{ if(screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); }catch(e){}
+}
+function leaveFull(){
+  try{ if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); }catch(e){}
+  try{ if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen(); }catch(e){}
+}
+let wakeLock = null;
+async function keepAwake(){ try{ if("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); }catch(e){} }
+function releaseAwake(){ try{ if(wakeLock) wakeLock.release(); }catch(e){} wakeLock=null; }
+
+/* ---------- Tilt sensor ----------
+   We track how much the screen faces up or down (gravity along the screen's z-axis).
+   ~0 = phone upright on forehead, negative = screen toward floor, positive = toward ceiling.
+   This works the same in portrait or landscape. */
+const NEUTRAL = 3.5;   // |z| below this = upright (about 20°)
+const TRIGGER = 6.3;   // |z| above this = tilted (about 40°)
+const sensor = {z:null,lastAt:0,motion:false,asked:false};
+function sensorOK(){ return sensor.lastAt && (performance.now()-sensor.lastAt) < 1500; }
+function feed(z){
+  sensor.z = sensor.z==null ? z : sensor.z*0.5 + z*0.5;
+  sensor.lastAt = performance.now();
+  onTilt(sensor.z);
+}
+window.addEventListener("devicemotion", e=>{
+  const a = e.accelerationIncludingGravity;
+  if(!a || a.z==null || isNaN(a.z)) return;
+  sensor.motion = true; feed(a.z);
+});
+window.addEventListener("deviceorientation", e=>{
+  if(sensor.motion || e.beta==null || e.gamma==null) return;
+  const r = Math.PI/180; feed(9.81*Math.cos(e.beta*r)*Math.cos(e.gamma*r));
+});
+function initSensors(){
+  if(sensor.asked) return; sensor.asked = true;
+  try{ if(typeof DeviceMotionEvent!=="undefined" && typeof DeviceMotionEvent.requestPermission==="function") DeviceMotionEvent.requestPermission().catch(()=>{}); }catch(e){}
+  try{ if(typeof DeviceOrientationEvent!=="undefined" && typeof DeviceOrientationEvent.requestPermission==="function") DeviceOrientationEvent.requestPermission().catch(()=>{}); }catch(e){}
+}
+function tiltResult(z){
+  if(z < -TRIGGER) return settings.reverse ? "skip" : "correct";
+  if(z > TRIGGER) return settings.reverse ? "correct" : "skip";
+  return null;
+}
+function onTilt(z){
+  if(current==="settings") updateTiltTest(z);
+  if(!game || !settings.tilt) return;
+  const now = performance.now();
+  const neutral = Math.abs(z) < NEUTRAL;
+  if(game.state==="ready"){
+    if(neutral){ if(!game.neutralSince) game.neutralSince=now; else if(now-game.neutralSince>1000) startCountdown(); }
+    else game.neutralSince = 0;
+    return;
+  }
+  if(game.state==="playing"){
+    if(neutral){ game.armed = true; return; }
+    if(!game.armed) return;
+    const res = tiltResult(z);
+    if(res){ game.armed=false; mark(res); }
+  }
+}
+
+/* ---------- Game ---------- */
+let game = null, lastRound = null, lastDeckId = null;
+const used = {};
+let topicQueue = [];
+function nextTopicId(exclude){
+  if(!topicQueue.length) topicQueue = shuffle(BUILTIN.filter(d=>d.id!=="kids").map(d=>d.id));
+  let id = topicQueue.shift();
+  if(id===exclude && topicQueue.length){ topicQueue.push(id); id = topicQueue.shift(); }
+  return id;
+}
+function buildPile(deck){
+  const u = used[deck.id] || (used[deck.id]=new Set());
+  let pool = deck.words.filter(w=>!u.has(w));
+  if(pool.length < Math.min(20, deck.words.length)){ u.clear(); pool = deck.words.slice(); }
+  return shuffle(pool);
+}
+
+function startGame(deckId){
+  const deck = getDeck(deckId);
+  if(!deck || !deck.words.length) return;
+  goFull();             // must run straight from the tap
+  unlockAudio(); initSensors(); keepAwake();
+  lastDeckId = deckId;
+  game = {deck, pile:buildPile(deck), word:null, correct:[], skipped:[], state:"ready", armed:false, neutralSince:0, endAt:0, remaining:0, lastSec:null, pendingNext:false};
+  $("#readyTopic").textContent = deck.name;
+  $("#readyKicker").textContent = deck.id==="mixed" ? "Everything" : "Topic";
+  resetReady();
+  navTo("ready");
+  setTimeout(updateReadyStatus, 1300);
+}
+function resetReady(){
+  $("#readyInfo").hidden = false; $("#countNum").hidden = true;
+  $("#readyMsg").textContent = "Hold the phone on your forehead, screen facing out. Tap anywhere to start.";
+  $("#readyStatus").textContent = "";
+  if(game) game.neutralSince = 0;
+  updateReadyStatus();
+}
+function updateReadyStatus(){
+  if(!game || game.state!=="ready") return;
+  const msg = $("#readyMsg"), st = $("#readyStatus");
+  if(!settings.tilt){
+    msg.textContent = "Tap anywhere to start.";
+    st.textContent = "Tilt is off. During play: tap the top half for Correct, bottom half for Skip.";
+  } else if(sensorOK()){
+    msg.textContent = "Hold the phone on your forehead, screen facing out. It starts on its own, or tap anywhere.";
+    st.textContent = "Tilt down = Correct · Tilt up = Skip" + (settings.reverse?" (reversed)":"");
+  } else if(sensor.asked){
+    msg.textContent = "Tap anywhere to start.";
+    st.textContent = (window.isSecureContext ? "Tilt sensor not detected" : "Tilt only works when this page is opened from an https:// link") + ", so use the tap zones: top half = Correct, bottom half = Skip.";
+  }
+}
+$("#ready").addEventListener("pointerdown", e=>{
+  if(e.target.closest(".no-tap")) return;
+  if(game && game.state==="ready"){ unlockAudio(); startCountdown(); }
+});
+$("#readyBack").addEventListener("click", quitGame);
+
+function startCountdown(){
+  if(!game || game.state!=="ready") return;
+  game.state = "countdown";
+  $("#readyInfo").hidden = true;
+  const el = $("#countNum"); el.hidden = false;
+  let n = 3;
+  const step = ()=>{
+    if(!game || game.state!=="countdown") return;
+    el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+    if(n>0){ el.textContent = n; sfx.count(); n--; game.cdTimer = setTimeout(step,1000); }
+    else { el.textContent = "GO!"; sfx.go(); game.cdTimer = setTimeout(beginRound,600); }
+  };
+  step();
+}
+function beginRound(){
+  if(!game || game.state!=="countdown") return;
+  game.state = "playing"; game.armed = false;
+  game.endAt = performance.now() + settings.seconds*1000;
+  $("#score").textContent = "0";
+  $("#game").style.setProperty("--gc", game.deck.color || "#1d4ed8");
+  $("#game").classList.remove("is-correct","is-skip","is-over");
+  $("#fb").hidden = true; $("#pauseOv").hidden = true;
+  showScreen("game");
+  updateHints();
+  nextWord();
+  clearInterval(game.timer);
+  game.timer = setInterval(tick,100); tick();
+}
+function nextWord(){
+  if(!game) return;
+  if(!game.pile.length) game.pile = buildPile(game.deck);
+  const w = game.pile.pop();
+  (used[game.deck.id] || (used[game.deck.id]=new Set())).add(w);
+  game.word = w;
+  const el = $("#word"); el.textContent = w; el.style.visibility = "";
+  fitWord();
+}
+function fitWord(){
+  const el = $("#word"), box = $("#wordBox");
+  if(!box.clientWidth) return;
+  let size = Math.min(box.clientHeight*0.62, box.clientWidth*0.3, 240);
+  el.style.fontSize = size+"px";
+  for(let i=0;i<50 && size>22;i++){
+    if(el.scrollWidth <= el.clientWidth+1 && el.scrollHeight <= box.clientHeight) break;
+    size *= 0.93; el.style.fontSize = size+"px";
+  }
+}
+window.addEventListener("resize", ()=>{ if(game && game.word && current==="game") fitWord(); });
+
+function updateHints(){
+  const tiltOn = settings.tilt && sensorOK();
+  const taps = !tiltOn || settings.tapWithTilt;
+  const down = settings.reverse ? "up" : "down", up = settings.reverse ? "down" : "up";
+  const parts = (label, dir, where)=>{
+    const bits = [];
+    if(tiltOn) bits.push("tilt "+dir);
+    if(taps) bits.push("tap "+where+" half");
+    return label + (bits.length ? " — " + bits.join(" or ") : "");
+  };
+  $("#hintTop").textContent = "▲ " + parts("Correct", down, "top");
+  $("#hintBot").textContent = "▼ " + parts("Skip", up, "bottom");
+}
+function tick(){
+  if(!game || game.state==="paused" || game.state==="done") return;
+  const rem = Math.max(0, game.endAt - performance.now());
+  const sec = Math.ceil(rem/1000);
+  if(sec !== game.lastSec){
+    game.lastSec = sec;
+    const t = $("#timer"); t.textContent = fmt(sec); t.classList.toggle("low", sec<=10);
+    if(sec<=5 && sec>0) sfx.tick();
+    if(sec % 3 === 0) updateHints();
+  }
+  if(rem<=0 && game.state==="playing") endRound("Time's up!");
+}
+$("#game").addEventListener("pointerdown", e=>{
+  if(e.target.closest(".no-tap")) return;
+  if(!game || game.state!=="playing") return;
+  if(settings.tilt && sensorOK() && !settings.tapWithTilt) return;
+  const w = window.innerWidth;
+  if(e.clientX < w*0.05 || e.clientX > w*0.95) return;   // ignore fingers gripping the edges
+  mark(e.clientY < window.innerHeight/2 ? "correct" : "skip");
+});
+function mark(res){
+  if(!game || game.state!=="playing") return;
+  game.state = "flash"; game.armed = false;
+  (res==="correct" ? game.correct : game.skipped).push(game.word);
+  $("#score").textContent = game.correct.length;
+  const g = $("#game");
+  g.classList.remove("is-correct","is-skip"); void g.offsetWidth;
+  g.classList.add(res==="correct" ? "is-correct" : "is-skip");
+  $("#fbText").textContent = res==="correct" ? "Correct!" : "Pass";
+  $("#word").style.visibility = "hidden";
+  $("#fb").hidden = false;
+  res==="correct" ? sfx.correct() : sfx.skip();
+  game.flashT = setTimeout(()=>{
+    if(!game) return;
+    g.classList.remove("is-correct","is-skip");
+    $("#fb").hidden = true;
+    if(game.state==="paused"){ game.pendingNext = true; return; }
+    if(game.state!=="flash") return;
+    if(performance.now() >= game.endAt) { game.state="playing"; endRound("Time's up!"); }
+    else { game.state = "playing"; nextWord(); }
+  }, 750);
+}
+function pauseGame(){
+  if(!game) return;
+  if(game.state==="countdown"){ clearTimeout(game.cdTimer); game.state="ready"; resetReady(); return; }
+  if(game.state!=="playing" && game.state!=="flash") return;
+  game.remaining = Math.max(0, game.endAt - performance.now());
+  game.state = "paused";
+  $("#pauseOv").hidden = false;
+}
+function resumeGame(){
+  if(!game || game.state!=="paused") return;
+  $("#pauseOv").hidden = true;
+  game.endAt = performance.now() + game.remaining;
+  game.state = "playing"; game.armed = false;
+  if(game.pendingNext){ game.pendingNext=false; nextWord(); }
+  else $("#word").style.visibility = "";
+  goFull(); keepAwake();
+}
+$("#pauseBtn").addEventListener("click", pauseGame);
+$("#resumeBtn").addEventListener("click", resumeGame);
+$("#endBtn").addEventListener("click", ()=>{ $("#pauseOv").hidden = true; if(game){ game.state="playing"; endRound("Round over"); } });
+$("#quitBtn").addEventListener("click", quitGame);
+document.addEventListener("visibilitychange", ()=>{
+  if(document.hidden) pauseGame();
+  else if(game && game.state!=="done") keepAwake();
+});
+
+function endRound(label){
+  if(!game || game.state==="done") return;
+  game.state = "done";
+  clearInterval(game.timer); clearTimeout(game.flashT);
+  $("#timer").textContent = "0:00";
+  const g = $("#game"); g.classList.remove("is-correct","is-skip"); g.classList.add("is-over");
+  $("#fbText").textContent = label || "Time's up!";
+  $("#word").style.visibility = "hidden";
+  $("#fb").hidden = false;
+  sfx.over();
+  setTimeout(showRecap, 1500);
+}
+function showRecap(){
+  if(!game) return;
+  lastRound = {deck:game.deck, correct:game.correct.slice(), skipped:game.skipped.slice()};
+  cleanupGame();
+  const r = lastRound, n = r.correct.length;
+  $("#recapN").textContent = n;
+  $("#recapL").textContent = n===1 ? "correct" : "correct";
+  $("#recapTopic").textContent = r.deck.icon + " " + r.deck.name;
+  $("#goodH").textContent = "Got it (" + n + ")";
+  $("#badH").textContent = "Skipped (" + r.skipped.length + ")";
+  $("#goodList").innerHTML = n ? "<ol>"+r.correct.map(w=>"<li>"+esc(w)+"</li>").join("")+"</ol>" : '<div class="empty">None this round</div>';
+  $("#badList").innerHTML = r.skipped.length ? "<ol>"+r.skipped.map(w=>"<li>"+esc(w)+"</li>").join("")+"</ol>" : '<div class="empty">None. Nice.</div>';
+  showScreen("recap");
+}
+function cleanupGame(){
+  if(game){ clearInterval(game.timer); clearTimeout(game.flashT); clearTimeout(game.cdTimer); }
+  game = null;
+  $("#game").classList.remove("is-correct","is-skip","is-over");
+  $("#fb").hidden = true; $("#pauseOv").hidden = true;
+  leaveFull(); releaseAwake();
+}
+function quitGame(){ cleanupGame(); goHome(); }
+$("#againBtn").addEventListener("click", ()=>{ if(lastDeckId) startGame(lastDeckId); });
+$("#nextTopicBtn").addEventListener("click", ()=>{ startGame(nextTopicId(lastDeckId)); });
+
+/* ---------- Home ---------- */
+function renderHome(){
+  $("#builtinGrid").innerHTML = BUILTIN.map(d=>
+    '<button class="deck" data-play="'+d.id+'" style="--c:'+d.color+'"><span class="ic">'+d.icon+'</span><span class="nm">'+esc(d.name)+'</span><span class="ct">'+d.words.length+' cards</span></button>'
+  ).join("");
+  $("#customGrid").innerHTML = customDecks.map(d=>
+    '<button class="deck" data-play="'+d.id+'" style="--c:#374151"><span class="ic">✏️</span><span class="nm">'+esc(d.name)+'</span><span class="ct">'+d.words.length+' cards</span><span class="edit" data-edit="'+d.id+'">Edit</span></button>'
+  ).join("") + '<button class="deck new" id="newDeckBtn">+ New deck</button>';
+  $("#roundNote").textContent = settings.seconds + "-second rounds · " + (settings.tilt ? "tilt + tap" : "tap only") + " · change in Settings";
+  $("#storageNote").hidden = storageOK;
+}
+$("#home").addEventListener("click", e=>{
+  const ed = e.target.closest("[data-edit]");
+  if(ed){ e.stopPropagation(); openEditor(ed.dataset.edit); return; }
+  if(e.target.closest("#newDeckBtn")){ openEditor(null); return; }
+  const p = e.target.closest("[data-play]");
+  if(p) startGame(p.dataset.play);
+});
+$("#surpriseBtn").addEventListener("click", ()=>startGame(nextTopicId(lastDeckId)));
+$("#mixedBtn").addEventListener("click", ()=>startGame("mixed"));
+$("#openSettings").addEventListener("click", ()=>{ initSensors(); renderSettings(); navTo("settings"); });
+
+/* ---------- Editor ---------- */
+let editingId = null;
+function openEditor(id){
+  editingId = id;
+  const d = id ? customDecks.find(x=>x.id===id) : null;
+  $("#editorTitle").textContent = d ? "Edit deck" : "New deck";
+  $("#deckName").value = d ? d.name : "";
+  $("#deckWords").value = d ? d.words.join("\n") : "";
+  $("#deleteDeck").hidden = !d;
+  $("#editorErr").textContent = "";
+  updateCount();
+  navTo("editor");
+}
+function updateCount(){ const n = parseWords($("#deckWords").value).length; $("#wordCount").textContent = n + (n===1?" card":" cards"); }
+$("#deckWords").addEventListener("input", updateCount);
+$("#saveDeck").addEventListener("click", ()=>{
+  const name = $("#deckName").value.trim() || "My Deck";
+  const words = parseWords($("#deckWords").value);
+  if(words.length < 5){ $("#editorErr").textContent = "Add at least 5 cards."; return; }
+  if(editingId){ const d = customDecks.find(x=>x.id===editingId); if(d){ d.name=name; d.words=words; used[d.id]=new Set(); } }
+  else customDecks.push({id:"c"+Date.now().toString(36), name, words});
+  saveCustom(); goHome();
+});
+$("#deleteDeck").addEventListener("click", ()=>{
+  if(!editingId) return;
+  if(!confirm("Delete this deck?")) return;
+  customDecks = customDecks.filter(x=>x.id!==editingId);
+  saveCustom(); goHome();
+});
+
+/* ---------- Settings ---------- */
+function renderSettings(){
+  $("#secSeg").innerHTML = [30,45,60,90,120].map(s=>'<button data-sec="'+s+'" class="'+(settings.seconds===s?"on":"")+'">'+(s<60?s+"s":fmt(s))+'</button>').join("");
+  document.querySelectorAll("[data-set]").forEach(el=>{ el.checked = !!settings[el.dataset.set]; });
+  $("#tiltRead").textContent = sensorOK() ? "Reading…" : "Waiting for sensor…";
+  $("#tiltHelp").textContent = "Hold the phone upright, then tilt the screen toward the floor and toward the ceiling.";
+  clearTimeout(renderSettings.t);
+  renderSettings.t = setTimeout(()=>{
+    if(current==="settings" && !sensorOK()){
+      $("#tiltRead").textContent = "No motion data";
+      $("#tiltHelp").textContent = window.isSecureContext ? "The browser may be blocking motion sensors for this site (check Site settings › Motion sensors). The tap zones work either way." : "This page was opened as a saved file, and phone browsers only share motion sensors with https:// pages. Open it from an https link to use tilt. The tap zones work either way.";
+    }
+  }, 1800);
+}
+$("#secSeg").addEventListener("click", e=>{
+  const b = e.target.closest("[data-sec]"); if(!b) return;
+  settings.seconds = +b.dataset.sec; saveSettings(); renderSettings();
+});
+document.querySelectorAll("[data-set]").forEach(el=>el.addEventListener("change", ()=>{ settings[el.dataset.set] = el.checked; saveSettings(); }));
+function updateTiltTest(z){
+  const deg = Math.round(Math.asin(Math.max(-1,Math.min(1,z/9.81)))*180/Math.PI);
+  let txt;
+  if(Math.abs(z) < NEUTRAL) txt = "Upright: ready";
+  else { const r = tiltResult(z); txt = r ? (r==="correct" ? "✅ Correct" : "⏭ Skip") + " (screen " + (z<0?"down":"up") + ")" : "Tilting…"; }
+  $("#tiltRead").textContent = txt + "  ·  " + deg + "°";
+  $("#tiltHelp").textContent = "Screen toward the floor should read Correct. If it's backwards, turn on Reverse tilt direction.";
+}
+
+/* ---------- Backup ---------- */
+$("#exportBtn").addEventListener("click", ()=>{
+  $("#backupText").value = JSON.stringify(customDecks.map(d=>({name:d.name, words:d.words})));
+  $("#backupMsg").textContent = customDecks.length ? "Exported " + customDecks.length + " deck(s)." : "No custom decks yet.";
+});
+$("#copyBtn").addEventListener("click", async ()=>{
+  const ta = $("#backupText");
+  if(!ta.value) $("#exportBtn").click();
+  try{ await navigator.clipboard.writeText(ta.value); $("#backupMsg").textContent = "Copied."; }
+  catch(e){ try{ ta.select(); document.execCommand("copy"); $("#backupMsg").textContent = "Copied."; }catch(e2){ $("#backupMsg").textContent = "Couldn't copy. Long-press the text to copy it."; } }
+});
+$("#importBtn").addEventListener("click", ()=>{
+  try{
+    const arr = JSON.parse($("#backupText").value);
+    if(!Array.isArray(arr)) throw 0;
+    let added = 0;
+    arr.forEach((d,i)=>{
+      const words = Array.isArray(d.words) ? [...new Set(d.words.map(String).map(s=>s.trim()).filter(Boolean))] : [];
+      if(!d.name || words.length<1) return;
+      customDecks.push({id:"c"+Date.now().toString(36)+i, name:String(d.name).slice(0,40), words});
+      added++;
+    });
+    saveCustom();
+    $("#backupMsg").textContent = added ? "Imported " + added + " deck(s)." : "Nothing to import.";
+  }catch(e){ $("#backupMsg").textContent = "That doesn't look like a backup. Paste the text from Export."; }
+});
+
+renderHome();
+})();
+</script>
+</body>
+</html>
